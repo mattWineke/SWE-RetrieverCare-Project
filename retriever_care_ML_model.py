@@ -28,8 +28,11 @@ TARGET_COLUMN = "Total_Requests"
 FUTURE_WEEKS = 8
 N_SPLITS = 5
 
+# Final regularization value
+ALPHA = 3.0
 
-# Hide harmless Excel-formatting warnings
+
+# Hide harmless Excel formatting warnings
 warnings.filterwarnings(
     "ignore",
     message="Unknown extension is not supported"
@@ -81,9 +84,11 @@ for column in features + [TARGET_COLUMN]:
         errors="coerce"
     )
 
+
 df = df.dropna(
     subset=[DATE_COLUMN] + features + [TARGET_COLUMN]
 )
+
 
 df = df.sort_values(
     DATE_COLUMN
@@ -94,7 +99,7 @@ print(f"Usable historical weeks: {len(df)}")
 
 
 # --------------------------------------------------
-# 4. CREATE TRAINING DATA
+# 4. CREATE X AND Y
 # --------------------------------------------------
 
 X = df[features]
@@ -102,42 +107,30 @@ y = df[TARGET_COLUMN]
 
 
 # --------------------------------------------------
-# 5. POISSON REGRESSION MODEL
-# --------------------------------------------------
-
-model_template = Pipeline([
-    (
-        "scaler",
-        StandardScaler()
-    ),
-    (
-        "model",
-        PoissonRegressor(
-            alpha=0.1,
-            max_iter=1000
-        )
-    )
-])
-
-
-# --------------------------------------------------
-# 6. TIME-SERIES CROSS VALIDATION
+# 5. TIME-SERIES CROSS-VALIDATION
 # --------------------------------------------------
 
 tscv = TimeSeriesSplit(
     n_splits=N_SPLITS
 )
 
+
 cv_predictions = np.full(
     len(df),
     np.nan
 )
 
+fold_maes = []
+
 fold_number = 1
 
 
 print()
-print("POISSON REGRESSION CROSS-VALIDATION")
+print(
+    f"POISSON REGRESSION CROSS-VALIDATION "
+    f"(alpha = {ALPHA})"
+)
+
 print("------------------------------------")
 
 
@@ -150,7 +143,10 @@ for train_index, test_index in tscv.split(X):
     y_test = y.iloc[test_index]
 
 
-    # Create fresh model for each fold
+    # --------------------------------------------------
+    # BUILD MODEL
+    # --------------------------------------------------
+
     model = Pipeline([
         (
             "scaler",
@@ -159,18 +155,26 @@ for train_index, test_index in tscv.split(X):
         (
             "model",
             PoissonRegressor(
-                alpha=0.1,
+                alpha=ALPHA,
                 max_iter=1000
             )
         )
     ])
 
 
+    # --------------------------------------------------
+    # TRAIN
+    # --------------------------------------------------
+
     model.fit(
         X_train,
         y_train
     )
 
+
+    # --------------------------------------------------
+    # PREDICT
+    # --------------------------------------------------
 
     predictions = model.predict(
         X_test
@@ -184,13 +188,20 @@ for train_index, test_index in tscv.split(X):
     )
 
 
-    cv_predictions[test_index] = predictions
+    cv_predictions[
+        test_index
+    ] = predictions
 
+
+    # --------------------------------------------------
+    # METRICS
+    # --------------------------------------------------
 
     mae = mean_absolute_error(
         y_test,
         predictions
     )
+
 
     rmse = np.sqrt(
         mean_squared_error(
@@ -199,10 +210,14 @@ for train_index, test_index in tscv.split(X):
         )
     )
 
+
     r2 = r2_score(
         y_test,
         predictions
     )
+
+
+    fold_maes.append(mae)
 
 
     print(
@@ -217,16 +232,18 @@ for train_index, test_index in tscv.split(X):
 
 
 # --------------------------------------------------
-# 7. OVERALL CROSS-VALIDATION RESULTS
+# 6. OVERALL CROSS-VALIDATION RESULTS
 # --------------------------------------------------
 
 valid_mask = ~np.isnan(
     cv_predictions
 )
 
+
 actual_cv = y.to_numpy()[
     valid_mask
 ]
+
 
 predicted_cv = cv_predictions[
     valid_mask
@@ -238,6 +255,7 @@ overall_mae = mean_absolute_error(
     predicted_cv
 )
 
+
 overall_rmse = np.sqrt(
     mean_squared_error(
         actual_cv,
@@ -245,22 +263,45 @@ overall_rmse = np.sqrt(
     )
 )
 
+
 overall_r2 = r2_score(
     actual_cv,
     predicted_cv
 )
 
 
+fold_mae_std = np.std(
+    fold_maes
+)
+
+
 print()
 print("OVERALL RESULTS")
 print("------------------------------------")
-print(f"MAE:  {overall_mae:.2f} requests")
-print(f"RMSE: {overall_rmse:.2f} requests")
-print(f"R²:   {overall_r2:.3f}")
+
+print(
+    f"MAE:              "
+    f"{overall_mae:.2f} requests"
+)
+
+print(
+    f"RMSE:             "
+    f"{overall_rmse:.2f} requests"
+)
+
+print(
+    f"R²:               "
+    f"{overall_r2:.3f}"
+)
+
+print(
+    f"Fold MAE Std Dev: "
+    f"{fold_mae_std:.2f}"
+)
 
 
 # --------------------------------------------------
-# 8. TRAIN FINAL MODEL ON ALL DATA
+# 7. TRAIN FINAL MODEL ON ALL HISTORICAL DATA
 # --------------------------------------------------
 
 model = Pipeline([
@@ -271,7 +312,7 @@ model = Pipeline([
     (
         "model",
         PoissonRegressor(
-            alpha=0.1,
+            alpha=ALPHA,
             max_iter=1000
         )
     )
@@ -285,7 +326,7 @@ model.fit(
 
 
 # --------------------------------------------------
-# 9. DISPLAY COEFFICIENTS
+# 8. DISPLAY FEATURE COEFFICIENTS
 # --------------------------------------------------
 
 poisson_model = model.named_steps[
@@ -310,7 +351,7 @@ for feature, coefficient in zip(
 
 
 # --------------------------------------------------
-# 10. PREPARE FUTURE FORECAST
+# 9. PREPARE FUTURE FORECAST
 # --------------------------------------------------
 
 last_date = df[
@@ -326,7 +367,9 @@ request_history = (
 
 
 last_week_of_period = int(
-    df["Week_of_Period"].iloc[-1]
+    df[
+        "Week_of_Period"
+    ].iloc[-1]
 )
 
 
@@ -334,13 +377,17 @@ future_rows = []
 
 
 # --------------------------------------------------
-# 11. FORECAST FUTURE WEEKS
+# 10. FORECAST FUTURE WEEKS
 # --------------------------------------------------
 
 for i in range(
     1,
     FUTURE_WEEKS + 1
 ):
+
+    # ----------------------------------------------
+    # FUTURE DATE
+    # ----------------------------------------------
 
     future_date = (
         last_date
@@ -350,6 +397,10 @@ for i in range(
     )
 
 
+    # ----------------------------------------------
+    # WEEK OF PERIOD
+    # ----------------------------------------------
+
     week_of_period = (
         last_week_of_period
         + i
@@ -357,8 +408,11 @@ for i in range(
 
 
     # ----------------------------------------------
-    # TEMPORARY FUTURE CALENDAR ASSUMPTIONS
+    # FUTURE CALENDAR ASSUMPTIONS
     # ----------------------------------------------
+    #
+    # For now, these assume each future week
+    # is a normal in-session week.
 
     in_session = 1
     midterm_flag = 0
@@ -367,7 +421,7 @@ for i in range(
 
 
     # ----------------------------------------------
-    # PREVIOUS REQUEST FEATURES
+    # HISTORICAL / LAG FEATURES
     # ----------------------------------------------
 
     prior_week_requests = (
@@ -432,6 +486,10 @@ for i in range(
     )
 
 
+    # ----------------------------------------------
+    # SAVE RESULT
+    # ----------------------------------------------
+
     future_rows.append({
 
         DATE_COLUMN:
@@ -443,15 +501,15 @@ for i in range(
     })
 
 
-    # Prediction becomes part of the history
-    # for the next week's forecast.
+    # The current prediction becomes part of
+    # the history for the next future week.
     request_history.append(
         predicted_requests
     )
 
 
 # --------------------------------------------------
-# 12. FUTURE RESULTS
+# 11. CREATE FUTURE DATAFRAME
 # --------------------------------------------------
 
 future_df = pd.DataFrame(
@@ -463,10 +521,14 @@ print()
 print("FUTURE PREDICTIONS")
 print("------------------------------------")
 
+
 print(
     future_df.to_string(
+
         index=False,
+
         formatters={
+
             "Predicted_Requests":
                 lambda x: f"{x:.2f}"
         }
@@ -475,7 +537,7 @@ print(
 
 
 # --------------------------------------------------
-# 13. GRAPH
+# 12. GRAPH RESULTS
 # --------------------------------------------------
 
 plt.figure(
@@ -483,12 +545,16 @@ plt.figure(
 )
 
 
-# Actual requests
+# Actual historical requests
 plt.plot(
 
-    df[DATE_COLUMN].to_numpy(),
+    df[
+        DATE_COLUMN
+    ].to_numpy(),
 
-    df[TARGET_COLUMN].to_numpy(),
+    df[
+        TARGET_COLUMN
+    ].to_numpy(),
 
     marker="o",
 
@@ -516,7 +582,7 @@ plt.scatter(
 )
 
 
-# Future predictions
+# Future forecast
 plt.plot(
 
     future_df[
@@ -535,7 +601,7 @@ plt.plot(
 )
 
 
-# Show where forecasting begins
+# Mark where future forecasting starts
 plt.axvline(
 
     x=last_date,
@@ -546,8 +612,13 @@ plt.axvline(
 )
 
 
+# --------------------------------------------------
+# GRAPH SETTINGS
+# --------------------------------------------------
+
 plt.title(
-    "Retriever CARE Weekly Request Forecast"
+    "Retriever CARE Weekly Request Forecast\n"
+    f"Poisson Regression - alpha = {ALPHA}"
 )
 
 plt.xlabel(
