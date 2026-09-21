@@ -1,3 +1,4 @@
+<!--
 Backend API Setup & Developer Guide
 This document covers how to install, run, test, and understand the server logs for the Retriever CARE FastAPI Backend.
 
@@ -31,24 +32,21 @@ This document covers how to install, run, test, and understand the server logs f
     Post | /api/upload | Ingests .xlsx or .csv files into memory | {"status": "success", "sheets_loaded": [...]}
     Get | /api/forecast | Generates Poisson regression forecasts | Structured JSON with predictions
     Get | /docs | Interactive Swagger UI client | Interactive web interface to test all endpoints
+__>
 
-# 🚀 Backend API Setup & Developer Guide
+# Backend API Setup & Developer Guide
 
 This document covers how to install, run, test, and interpret server logs for the **Retriever CARE FastAPI Backend**.
 
 ---
 
 ## 1. Installation & Environment Setup
-
 ### Prerequisites
-
-- **Python 3.12+** installed on your system.
 - Virtual environment (`.venv`) created in the project root folder.
 
 ### Setup Commands (Windows PowerShell)
 
-```powershell
-# 1. Open PowerShell and navigate to the project directory
+# 1. Open Terminal/Powershell and navigate to the project directory
 cd "...\RetrieverCare-Project"
 
 # 2. Activate the virtual environment
@@ -174,3 +172,5 @@ INFO:     127.0.0.1 : 53872  -  "GET /api/health HTTP/1.1"  200 OK
 2. Open browser to `http://127.0.0.1:8000/docs`
 3. Execute `POST /api/upload` using `retriever_care_data.xlsx`
 4. Execute `GET /api/forecast` to verify Poisson predictions
+
+* gemini formated this into markdown so I will just have to see if it looks nice.
