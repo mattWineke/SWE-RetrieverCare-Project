@@ -4,7 +4,7 @@
 **Snapshot:** 2026-10-23, based on committed versions of the three project branches.  
 **Audience:** Lewis (FastAPI/backend), UI developer (React), and the MySQL/data-ingestion owner.
 
-> **Read this first:** No frontend-to-backend connection has been implemented. The `ui` dashboard currently uses fabricated example values. The `feature/data-ingestion-metrics` branch has live-tested local MySQL functions, *not* HTTP routes. The `API-related-work---Lewis` branch implements basic HTTP routes, but its forecast result is still mocked. Do not assume any proposed metrics URL below exists until it is implemented and tested.
+> **Read this first:** No frontend-to-backend connection has been implemented. The `ui` dashboard currently uses fabricated example values. The `feature/data-ingestion-metrics` branch has live-tested local MySQL functions, *not* HTTP routes. The `API-related-work---Lewis` branch implements basic HTTP routes, but its forecast result is still mocked. The SQL branch now also includes an independently tested, callable Poisson forecasting service; Lewis has not wired it into an endpoint. Do not assume any proposed metrics URL below exists until it is implemented and tested.
 
 ## 1. Architecture and responsibility boundaries
 
@@ -15,7 +15,7 @@ React / TypeScript / Vite (ui branch)
 FastAPI (API-related-work---Lewis branch)
        | Python function calls after agreed integration
        +----> metrics.service (SQL branch) ----> MySQL weekly_metrics, sync_runs
-       +----> ML forecasting service (model integration pending)
+       +----> ml.forecast_service (callable and tested; API integration pending)
 ```
 
 - **UI developer:** React pages, request handling, render/loading/error states, charts and forms; consumes agreed endpoint responses.
@@ -39,7 +39,7 @@ Base URL while FastAPI is running locally: `http://127.0.0.1:8000`. Open `/docs`
 
 The current `/api/upload` handler invokes `pd.ExcelFile(io.BytesIO(contents))` **before** the CSV-specific branch. This will likely reject a valid CSV upload before `pd.read_csv` is reached. The route also advertises `.xls` support without ensuring all legacy-format readers are installed. Lewis should test these paths and fix them in his branch. File extension checking alone is not robust file validation. Store only approved synthetic or appropriately de-identified content during development.
 
-Current `/api/forecast` returns HTTP 404 with `detail` if no `ML_Weekly` sheet has been uploaded. Its current prediction examples are hard-coded three-horizon values: `14.5`, `16.8`, `15.2`; they are **not** model measurements. The actual ML prototype separately implements an eight-week Poisson forecast; its callable inference interface and JSON contract must still be agreed.
+Current `/api/forecast` returns HTTP 404 with `detail` if no `ML_Weekly` sheet has been uploaded. Its current prediction examples are hard-coded three-horizon values: `14.5`, `16.8`, `15.2`; they are **not** model measurements. The real eight-week model is now callable via `from ml.forecast_service import generate_forecast` on the `feature/data-ingestion-metrics` branch. Its JSON-compatible response and input validation are documented in `ML_SERVICE_GUIDE.md`. This does **not** change Lewis's current endpoint until the branches are integrated.
 
 ## 3. Proposed metrics HTTP endpoints — NOT IMPLEMENTED YET
 
@@ -204,7 +204,7 @@ Set `VITE_API_BASE_URL` locally for development and do not store secrets in Vite
 2. **Team:** Integrate schema, `data/`, and `metrics/` on a reviewed integration branch; use a real MySQL connection configured via server-side `.env`. Never commit passwords or make MySQL publicly accessible.
 3. **Lewis:** Implement the four metrics HTTP routes above, preferably with response validation, controlled errors, input constraints, and backend tests. Decide whether uploaded workbooks should write to SQL (currently **no**).
 4. **UI developer:** Create a metrics client module; add live-aggregate cards/chart(s) with loading/error/empty states. Keep unsupported UI metrics labeled mock until separate sources are approved.
-5. **Lewis + ML owner:** Replace the `ml_service.py` stub with the real forecast inference path. Define horizon, dates, units, errors, model readiness, and how new weekly records enter forecasting.
+5. **Lewis + ML owner:** Wire the existing `ml.forecast_service.generate_forecast(weekly_dataframe, horizon=8)` into the API after integrating branches. It returns model metadata, five-fold validation results, coefficients, history and eight future prediction records. See `ML_SERVICE_GUIDE.md` for the tested data contract and optional future calendar. Define HTTP status/error mapping, model freshness, and how database rows become lag-featured ML input; current MySQL `weekly_metrics` does not store the lag columns.
 6. **Team:** Add server-side authentication and role enforcement before any real data is handled; run browser/API/database end-to-end tests.
 
 ## 8. Smoke-test checklist for first integrated milestone
