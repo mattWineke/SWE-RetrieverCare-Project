@@ -1,6 +1,6 @@
 import React from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { useAuth } from "../auth/AuthContext";
+import { useAuth } from "../auth/useAuth";
 const Layout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();

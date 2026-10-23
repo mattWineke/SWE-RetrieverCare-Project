@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { BarChart, BarLabels, Card, COLORS, Modal, PieChart, smallBtn, StatBox } from "./components/ui";
+import { BarChart, BarLabels, Card, Modal, PieChart, StatBox } from "./components/ui";
+import { COLORS, smallBtn } from "./components/uiConfig";
 import { getDashboardData, RANGES, toCsv, totalWalkIns } from "./data/mockData";
 import type { Range } from "./data/mockData";
 

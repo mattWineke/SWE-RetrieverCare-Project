@@ -1,9 +1,5 @@
 import React, { useEffect } from "react";
-export const COLORS = { dark: "#14243b", gold: "#f2bb36" };
-export const smallBtn: React.CSSProperties = {
-  background: COLORS.dark, color: "white", border: 0, borderRadius: 10,
-  padding: "10px 16px", fontWeight: 600, cursor: "pointer"
-};
+import { smallBtn } from "./uiConfig";
 export const Card: React.FC<React.PropsWithChildren<{
   title: string; onMore?: () => void; style?: React.CSSProperties
 }>> = ({ title, onMore, style, children }) =>

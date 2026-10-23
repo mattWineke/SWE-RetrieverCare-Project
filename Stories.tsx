@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Card, smallBtn } from "./components/ui";
+import { Card } from "./components/ui";
+import { smallBtn } from "./components/uiConfig";
 
 // Qualitative side of the dashboard: short, ANONYMOUS student stories.
 // Privacy rule baked into the form: no names or student IDs, only a first name placeholder like "A student".

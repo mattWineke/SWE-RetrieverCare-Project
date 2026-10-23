@@ -1,5 +1,6 @@
 import React, { useState } from "react";
-import { Card, smallBtn } from "./components/ui";
+import { Card } from "./components/ui";
+import { smallBtn } from "./components/uiConfig";
 
 type Entry = { week_start: string; total_requests: number; unique_students: number; food_pounds: number };
 const DataEntry: React.FC = () => {
