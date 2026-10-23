@@ -1,75 +1,32 @@
-# React + TypeScript + Vite
+# Retriever CARE — UI prototype
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Independent React + TypeScript + Vite interface on the ui branch. This is not integrated with the SQL or API branches.
 
-Currently, two official plugins are available:
+## Run locally
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+Node 20.19+ or 22.12+ is required by Vite 8.
 
-## React Compiler
+    npm ci
+    npm run dev
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+Open the local address printed by Vite (normally http://localhost:5173/).
 
-## Expanding the ESLint configuration
+Run npm run build and npm run lint to validate.
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Screens
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+- Demo-only login with client-side role simulation (admin/staff/leader)
+- Dashboard with range filters, sample walk-in charts, screening and case statistics, Save a Swipe figures, metric explanations and CSV export
+- Student Stories (in-memory only)
+- Weekly Data Entry (in-memory only; NOT saved to MySQL)
+- Messages placeholder
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+The demo credentials shown on the login screen are NOT real authentication. Do not enter real student information. All displayed dashboard numbers are invented UI samples from data/mockData.ts.
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Integration
 
-```
+Our SQL functions provide weekly requests, unique students, food pounds, semester summaries and latest sync status. They do not directly provide daypart walk-ins, screenings, resolved cases or Save a Swipe metrics. Those require new approved data sources and API contracts.
 
-You can also install [eslint-plugin-react-x](https://npmx.dev/package/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://npmx.dev/package/eslint-plugin-react-dom) for React-specific lint rules:
+Lewis's FastAPI branch remains separate and is NOT connected to this UI. Do not assume its placeholder forecast gives real predictions. Integration must add authentication, loading and error handling, server-side authorization and approved hosting. Preserve branch ownership.
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
-
-```
+The Figma PDF is included as a reference; this is a prototype, not a pixel-perfect copy.

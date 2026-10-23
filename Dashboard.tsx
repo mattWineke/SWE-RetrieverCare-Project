@@ -1,7 +1,7 @@
 import React, { useState } from "react";
-import { BarChart, BarLabels, Card, COLORS, Modal, PieChart, smallBtn, StatBox } from "../components/ui";
-import { getDashboardData, RANGES, toCsv, totalWalkIns } from "../data/mockData";
-import type { Range } from "../data/mockData";
+import { BarChart, BarLabels, Card, COLORS, Modal, PieChart, smallBtn, StatBox } from "./components/ui";
+import { getDashboardData, RANGES, toCsv, totalWalkIns } from "./data/mockData";
+import type { Range } from "./data/mockData";
 
 // Text shown in each "More Info" pop-up.
 const INFO: Record<string, string> = {
@@ -28,7 +28,8 @@ const Dashboard: React.FC = () => {
 
   return (
     <div>
-      <h1 style={{ fontSize: 52, margin: "0 0 12px" }}>Retriever HealthCare Center</h1>
+      <h1 className="page-title">Retriever CARE Dashboard</h1>
+      <p className="demo-banner">Synthetic UI preview — the dashboard figures are not connected to MySQL or FastAPI.</p>
 
       <div style={{ display: "flex", gap: 14, marginBottom: 20, flexWrap: "wrap" }}>
         {RANGES.map((r) => (
@@ -46,14 +47,14 @@ const Dashboard: React.FC = () => {
         <button onClick={exportCsv} style={{ ...smallBtn, marginLeft: "auto" }}>Export CSV</button>
       </div>
 
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: 20 }}>
+      <div className="dashboard-grid">
         <Card title="Student Walk-Ins" onMore={() => setInfo("walkins")} style={{ gridRow: "span 2", minHeight: 520 }}>
           <div style={{ color: "#555" }}>Total: {totalWalkIns(data)}</div>
           <BarChart bars={data.walkIns} />
           <BarLabels bars={data.walkIns} />
         </Card>
 
-        <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 20 }}>
+        <div className="dashboard-mini-grid">
           <Card title="Students Screened" onMore={() => setInfo("screened")} style={{ paddingBottom: 54 }}>
             <PieChart percent={data.screenedPercent} />
           </Card>

@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { Card, smallBtn } from "../components/ui";
+import { Card, smallBtn } from "./components/ui";
 
 // Qualitative side of the dashboard: short, ANONYMOUS student stories.
 // Privacy rule baked into the form: no names or student IDs, only a first name placeholder like "A student".
@@ -19,10 +19,11 @@ const Stories: React.FC = () => {
 
   return (
     <div style={{ maxWidth: 720 }}>
-      <h1>Student Stories</h1>
+      <h1 className="page-title">Student Stories</h1>
+      <p className="demo-banner">Demo stories only. They are held in browser memory and lost on refresh. Never enter personal identifiers or sensitive information.</p>
       <Card title="Add a story">
         <p style={{ fontSize: 13, margin: "6px 0" }}>Do not include names, emails, or student IDs.</p>
-        <textarea value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} style={{ width: "100%", boxSizing: "border-box" }} />
+        <textarea aria-label="Anonymous story" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} style={{ width: "100%", boxSizing: "border-box" }} />
         <button onClick={addStory} style={{ ...smallBtn, marginTop: 8 }}>Save story</button>
       </Card>
       {stories.map((s) => (
