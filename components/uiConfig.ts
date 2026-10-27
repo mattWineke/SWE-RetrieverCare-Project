@@ -1,13 +1,11 @@
 import type { CSSProperties } from "react";
-
-export const COLORS = { dark: "#14243b", gold: "#f2bb36" };
-
+export const COLORS = { dark: "#1e1e1e", gold: "#ffb81c" };
 export const smallBtn: CSSProperties = {
   background: COLORS.dark,
-  color: "white",
-  border: 0,
+  color: "#fff",
+  border: "1px solid " + COLORS.dark,
   borderRadius: 10,
-  padding: "10px 16px",
-  fontWeight: 600,
+  padding: "11px 18px",
+  fontWeight: 750,
   cursor: "pointer"
 };
