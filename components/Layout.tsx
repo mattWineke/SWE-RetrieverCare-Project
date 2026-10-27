@@ -1,26 +1,47 @@
 import React from "react";
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
 import { useAuth } from "../auth/useAuth";
+import PawMark from "./PawMark";
+
 const Layout: React.FC = () => {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const signOut = () => { logout(); navigate("/", { replace: true }); };
-  return <div className="app-shell">
-    <aside className="sidebar">
-      <div className="brand"><span className="brand-mark">RC</span><div><strong>Retriever CARE</strong><small>Dashboard prototype</small></div></div>
-      <nav className="nav-links" aria-label="Main">
-        <NavLink to="/dashboard">Dashboard</NavLink>
-        {user?.role !== "leader" && <>
-          <NavLink to="/stories">Stories</NavLink>
-          <NavLink to="/data-entry">Data Entry</NavLink>
-          <NavLink to="/messages">Messages</NavLink>
-        </>}
-      </nav>
-      <div className="account"><span>{user?.email}</span><small>{user?.role}</small>
-        <button type="button" onClick={signOut}>Sign out</button>
-      </div>
-    </aside>
-    <main className="main-content"><Outlet /></main>
-  </div>;
+  const roleName = user?.role === "admin" ? "Admin viewer" :
+    user?.role === "leader" ? "Leader viewer" : "Staff viewer";
+  return (
+    <div className="app-shell">
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark"><PawMark /></span>
+          <div className="brand-text"><strong>RETRIEVER<br />CARE</strong><small>IMPACT CENTER</small></div>
+        </div>
+        <div className="sidebar-division" />
+        <div className="nav-caption">WORKSPACE</div>
+        <nav className="nav-links" aria-label="Main navigation">
+          <NavLink to="/dashboard"><span className="nav-icon" aria-hidden="true">▦</span> Dashboard</NavLink>
+          <NavLink to="/forecast"><span className="nav-icon" aria-hidden="true">↗</span> Demand Forecast</NavLink>
+          {user?.role !== "leader" && (
+            <>
+              <NavLink to="/stories"><span className="nav-icon" aria-hidden="true">▤</span> Student Stories</NavLink>
+              <NavLink to="/data-entry"><span className="nav-icon" aria-hidden="true">✎</span> Data Entry</NavLink>
+              <NavLink to="/messages"><span className="nav-icon" aria-hidden="true">✉</span> Messages</NavLink>
+            </>
+          )}
+        </nav>
+        <div className="sidebar-footer">
+          <div className="sidebar-note"><span className="sidebar-note-dot" />
+            <div><strong>UI preview</strong><small>Sample + archived model data</small></div>
+          </div>
+          <div className="account">
+            <span className="account-avatar" aria-hidden="true">{user?.role?.slice(0, 1).toUpperCase()}</span>
+            <div className="account-info"><strong>{roleName}</strong><span title={user?.email}>{user?.email}</span></div>
+          </div>
+          <button type="button" className="sign-out-button" onClick={signOut}>Sign out <span aria-hidden="true">↗</span></button>
+        </div>
+      </aside>
+      <main className="main-content"><Outlet /></main>
+    </div>
+  );
 };
 export default Layout;
