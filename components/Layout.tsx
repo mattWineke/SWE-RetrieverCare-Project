@@ -25,14 +25,10 @@ const Layout: React.FC = () => {
             <>
               <NavLink to="/stories"><span className="nav-icon" aria-hidden="true">▤</span> Student Stories</NavLink>
               <NavLink to="/data-entry"><span className="nav-icon" aria-hidden="true">✎</span> Data Entry</NavLink>
-              <NavLink to="/messages"><span className="nav-icon" aria-hidden="true">✉</span> Messages</NavLink>
             </>
           )}
         </nav>
         <div className="sidebar-footer">
-          <div className="sidebar-note"><span className="sidebar-note-dot" />
-            <div><strong>UI preview</strong><small>Sample + archived model data</small></div>
-          </div>
           <div className="account">
             <span className="account-avatar" aria-hidden="true">{user?.role?.slice(0, 1).toUpperCase()}</span>
             <div className="account-info"><strong>{roleName}</strong><span title={user?.email}>{user?.email}</span></div>

@@ -21,7 +21,6 @@ const Stories: React.FC = () => {
   return (
     <div style={{ maxWidth: 720 }}>
       <h1 className="page-title">Student Stories</h1>
-      <p className="demo-banner">Demo stories only. They are held in browser memory and lost on refresh. Never enter personal identifiers or sensitive information.</p>
       <Card title="Add a story">
         <p style={{ fontSize: 13, margin: "6px 0" }}>Do not include names, emails, or student IDs.</p>
         <textarea aria-label="Anonymous story" value={draft} onChange={(e) => setDraft(e.target.value)} rows={3} style={{ width: "100%", boxSizing: "border-box" }} />

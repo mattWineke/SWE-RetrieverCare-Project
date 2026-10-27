@@ -41,7 +41,7 @@ const Login: React.FC = () => {
       <section className="login-form-panel" aria-labelledby="login-title">
         <div className="login-form-inner">
           <div className="login-form-emblem"><PawMark /></div>
-          <p className="eyebrow eyebrow-gold">STAFF PORTAL / DEMONSTRATION</p>
+          <p className="eyebrow eyebrow-gold">STAFF PORTAL</p>
           <h2 id="login-title">Sign in to CARE.</h2>
           <p className="login-form-intro">A clear view of student support, service insights, and resource planning.</p>
           <form className="login-form" onSubmit={handleLogin}>
@@ -66,10 +66,6 @@ const Login: React.FC = () => {
               ))}
             </div>
           </details>
-          <p className="login-privacy">
-            <span aria-hidden="true">●</span> Prototype only. Accounts are simulated in the browser,
-            not secure authentication. Never enter real student data.
-          </p>
         </div>
       </section>
     </main>

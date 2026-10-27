@@ -8,10 +8,10 @@ import PawMark from "./components/PawMark";
 import { forecastPreview, averageForecast } from "./data/forecastPreview";
 
 const INFO: Record<string, string> = {
-  walkins: "Demo values for visits by time of day; these are not derived from the SQL request data.",
-  screened: "Demo percentage of screened students, not provided by the weekly SQL data.",
-  cases: "Demo case-resolution rate, not provided by the weekly SQL data.",
-  swipe: "Demo swipe-program metrics. A future approved data source is needed."
+  walkins: "Sample walk-in totals grouped by time of day.",
+  screened: "Sample share of student visits completing a basic-needs screening.",
+  cases: "Sample percentage of opened cases marked resolved.",
+  swipe: "Sample utilization, enrollment, and unredeemed swipes from the Save a Swipe program."
 };
 const Dashboard: React.FC = () => {
   const [range, setRange] = useState<Range>("today");
@@ -37,13 +37,9 @@ const Dashboard: React.FC = () => {
         </div>
         <div className="viewer-tag"><span className="viewer-tag-icon"><PawMark /></span>
           <div><strong>{user?.role === "admin" ? "Admin" : user?.role === "leader" ? "Leader" : "Staff"} view</strong>
-            <small>Demo workspace</small></div>
+            <small>Workspace overview</small></div>
         </div>
       </header>
-      <div className="demo-banner dashboard-demo-note" role="status">
-        <strong>Demonstration only.</strong>
-        <span>Service dashboard values are fabricated examples; they are not connected to MySQL or FastAPI.</span>
-      </div>
       <div className="dashboard-toolbar">
         <div className="dashboard-toolbar-title"><span className="toolbar-dot" /> {rangeName} snapshot</div>
         <div className="dashboard-actions">
@@ -63,7 +59,6 @@ const Dashboard: React.FC = () => {
             <strong>{totalWalkIns(data)}</strong></div>
             <span className="chart-summary-note">Student visits · {rangeName.toLowerCase()}</span></div>
           <BarChart bars={data.walkIns} /><BarLabels bars={data.walkIns} />
-          <p className="metric-footnote">Fictional sample values by time period</p>
         </Card>
         <div className="dashboard-mini-grid">
           <Card title="Students Screened" onMore={() => setInfo("screened")}>
@@ -87,8 +82,8 @@ const Dashboard: React.FC = () => {
         <div className="forecast-teaser-text">
           <p className="section-overline">YOUR FORECASTING MODEL</p>
           <h2>See what the numbers predict.</h2>
-          <p>Explore the eight-week Poisson forecast based on synthetic history through
-            August 31, 2026. This is a saved model example, not a live forecast.</p>
+          <p>Explore your eight-week Poisson forecast, trained on synthetic history through
+            August 31, 2026.</p>
           <Link className="forecast-teaser-link" to="/forecast">View demand forecast <span aria-hidden="true">↗</span></Link>
         </div>
         <div className="forecast-teaser-stats">
@@ -96,7 +91,7 @@ const Dashboard: React.FC = () => {
           <div><span>MODEL VALIDATION</span><strong>{forecastPreview.r2.toFixed(3)}</strong><small>R² · synthetic data</small></div>
         </div>
       </section>
-      <p className="dashboard-bottom-note">RETRIEVER CARE · CARING THROUGH DATA · PROTOTYPE</p>
+      <p className="dashboard-bottom-note">RETRIEVER CARE · CARING THROUGH DATA</p>
       {info && <Modal title="About this metric" onClose={() => setInfo(null)}>{INFO[info]}</Modal>}
     </div>
   );

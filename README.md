@@ -25,10 +25,10 @@ The visual design follows a gold-and-charcoal Retriever-inspired reference:
 - Dashboard with fictional walk-in, screening, case and swipe-program metrics
 - New **Demand Forecast** page with a chart of real Poisson-model calculations from the synthetic workbook
 - Model transparency: 8-week prediction table, alpha, validation MAE/RMSE/R², and calendar assumptions
-- Downloadable dashboard CSV (UI sample data) and forecast CSV (archived model output)
-- Student Stories, Weekly Data Entry, and Messages preview screens
+- Downloadable dashboard CSV (UI sample data) and forecast CSV (saved model output)
+- Student Stories and Weekly Data Entry screens
 
-All pages remain accessible to the same demo roles as before: Admin and Staff see all pages; Leader sees Dashboard and Demand Forecast.
+Access for sample accounts: Admin and Staff can see all pages; Leader can see Dashboard and Demand Forecast.
 
 ### Forecast data provenance (important)
 
@@ -40,7 +40,7 @@ The reusable forecasting implementation lives on feature/data-ingestion-metrics 
 
 ### Safety and privacy
 
-The login is client-side demonstration logic, not secure authentication. Do not use real accounts or identifiable student data. Stories and Data Entry exist in local browser memory only. Messages do not get delivered. Neither uploading nor writing to MySQL is enabled through this UI.
+The login uses client-side sample accounts and is not server-backed authentication. Do not use real accounts or identifiable student data. Stories and Data Entry exist in browser memory only; uploading and writing to MySQL are not enabled through this UI. The Messages placeholder was removed from the UI until that feature is in scope.
 
 ## Next integration tasks
 
@@ -49,3 +49,7 @@ The login is client-side demonstration logic, not secure authentication. Do not 
 - Team: connect approved weekly aggregates, preserve privacy controls, document the schema and API field definitions
 
 See API_INTEGRATION_GUIDE.md on feature/data-ingestion-metrics.
+
+## Interface cleanup (October 2026)
+
+The Messages navigation item and route are intentionally removed until the team defines that feature. Prominent development/demo warning banners have been removed from the visible pages to simplify the design. The Forecast view retains a small data-source caption showing its synthetic training period and saved prediction dates; the README and CSV outputs preserve full provenance. UI metrics remain sample values, the forecast snapshot is fixed, the login is not production authentication, and data-entry records are only stored in the current browser session.

@@ -8,7 +8,6 @@ import Dashboard from "./Dashboard";
 import Forecast from "./Forecast";
 import Stories from "./Stories";
 import DataEntry from "./DataEntry";
-import Message from "./Message";
 
 const App: React.FC = () => (
   <AuthProvider>
@@ -20,7 +19,6 @@ const App: React.FC = () => (
           <Route path="/forecast" element={<RequireRole allow={["admin", "staff", "leader"]}><Forecast /></RequireRole>} />
           <Route path="/stories" element={<RequireRole allow={["admin", "staff"]}><Stories /></RequireRole>} />
           <Route path="/data-entry" element={<RequireRole allow={["admin", "staff"]}><DataEntry /></RequireRole>} />
-          <Route path="/messages" element={<RequireRole allow={["admin", "staff"]}><Message /></RequireRole>} />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

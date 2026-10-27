@@ -28,8 +28,6 @@ const DataEntry: React.FC = () => {
   };
   return <div>
     <h1 className="page-title">Weekly Data Entry</h1>
-    <p className="demo-banner">Preview only: entries stay in browser memory and are NOT saved to MySQL.
-      Use the Python importer for actual database updates.</p>
     <Card title="Add aggregate weekly metrics">
       <form onSubmit={addEntry} className="entry-form">
         <label>Week start<input type="date" value={week} onChange={(e) => setWeek(e.target.value)} required /></label>
@@ -40,7 +38,7 @@ const DataEntry: React.FC = () => {
         <button type="submit" style={smallBtn}>Add to preview</button>
       </form>
     </Card>
-    <Card title="Session entries">
+    <Card title="Session preview">
       {entries.length === 0 ? <p>No entries yet.</p> :
         <div className="table-scroll"><table className="data-table">
           <thead><tr><th>Week</th><th>Requests</th><th>Students</th><th>Food (lb)</th></tr></thead>
