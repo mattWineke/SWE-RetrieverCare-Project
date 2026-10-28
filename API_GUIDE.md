@@ -1,3 +1,10 @@
+### Project Documentation
+
+|[ Overview ](README.md)|[ Installation ](CLEAN-SLATE-SETUP.md)|[ API Docs ](API_GUIDE.md)|
+| :---: | :---: | :---: | :---: |
+
+---
+
 Backend API Setup & Developer Guide
 This document covers how to install, run, test, and understand the server logs for the Retriever CARE FastAPI Backend.
 

@@ -1,3 +1,11 @@
+### Project Documentation
+
+|[ Overview ](README.md)|[ Installation ](CLEAN-SLATE-SETUP.md)|[ API Docs ](API_GUIDE.md)|
+| :---: | :---: | :---: | :---: |
+
+---
+
+
 Prereqs:
 * Pyton 3.10+
 * Node.js 18+

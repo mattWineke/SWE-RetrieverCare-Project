@@ -1,3 +1,10 @@
+### Project Documentation
+
+|[ Overview ](README.md)|[ Installation ](CLEAN-SLATE-SETUP.md)|[ API Docs ](API_GUIDE.md)|
+| :---: | :---: | :---: | :---: |
+
+---
+
 # Retriever CARE — Retriever-Themed Frontend Prototype
 
 React + TypeScript + Vite web interface for the Retriever CARE Basic Needs Impact & Demand Forecasting System.
