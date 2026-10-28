@@ -1,13 +1,56 @@
-import React from "react";
+import React, { useState, useEffect } from "react";
 import PawMark from "./components/PawMark";
 import ForecastChart from "./components/ForecastChart";
-import { averageForecast, forecastCsv, forecastPreview } from "./data/forecastPreview";
+import { forecastCsv, forecastPreview } from "./data/forecastPreview";
 
 const formatWeek = (isoDate: string): string =>
   new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
     .format(new Date(isoDate + "T12:00:00"));
 
 const Forecast: React.FC = () => {
+  {/*Lewis was here*/}
+  // Live FastAPI Backend States
+  const [predictions, setPredictions] = useState<any[]>(forecastPreview.predictions);
+  const [metrics, setMetrics] = useState<any>({
+    mae: forecastPreview.mae,
+    r2: forecastPreview.r2,
+    rmse: forecastPreview.rmse,
+    usable_weeks: forecastPreview.usable_weeks
+  });
+  const [isLiveBackend, setIsLiveBackend] = useState<boolean>(false);
+
+  useEffect(() => {
+    const fetchLiveForecast = async () => {
+      try {
+        const [forecastRes, metricsRes] = await Promise.all([
+          fetch("http://127.0.0.1:8000/api/forecast"),
+          fetch("http://127.0.0.1:8000/api/metrics")
+        ]);
+
+        if (forecastRes.ok && metricsRes.ok) {
+          const forecastData = await forecastRes.json();
+          const metricsData = await metricsRes.json();
+
+          if (forecastData.predictions) {
+            setPredictions(forecastData.predictions);
+          }
+          if (metricsData.metrics) {
+            setMetrics(metricsData.metrics);
+          }
+          setIsLiveBackend(true);
+        }
+      } catch (err) {
+        console.warn("FastAPI backend offline or no dataset uploaded yet. Using static fallback.", err);
+      }
+    };
+
+    fetchLiveForecast();
+  }, []);
+
+  const avgPrediction = predictions.length > 0
+    ? predictions.reduce((acc, curr) => acc + (Number(curr.predicted_requests) || 0), 0) / predictions.length
+    : 0;
+
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([forecastCsv()], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
@@ -23,16 +66,37 @@ const Forecast: React.FC = () => {
           <p className="dashboard-overline"><PawMark /> RETRIEVER CARE / DEMAND PLANNING</p>
           <h1 className="page-title dashboard-title">Plan ahead<span>.</span><br />With data.</h1>
           <p className="dashboard-subtitle">
-            Eight weeks of modeled requests, built to support thoughtful resource planning.
+              Eight weeks of modeled requests, built to support thoughtful resource planning.
+              {isLiveBackend && (
+                <span style={{ color: "#4CAF50", fontWeight: "bold", marginLeft: "12px" }}>
+                  ● Connected to Live FastAPI Engine
+                </span>
+              )}
           </p>
         </div>
         <div className="forecast-hero-badge"><small>POISSON REGRESSION</small><strong>α = 3.0</strong></div>
       </header>
       <div className="forecast-kpi-grid">
-        <section className="forecast-kpi"><span>Forecast horizon</span><strong>8 <small>weeks</small></strong><p>Weekly total requests</p></section>
-        <section className="forecast-kpi"><span>Average prediction</span><strong>{averageForecast.toFixed(1)}</strong><p>Requests per forecast week</p></section>
-        <section className="forecast-kpi"><span>Validation MAE</span><strong>{forecastPreview.mae.toFixed(2)}</strong><p>Requests · five time-ordered folds</p></section>
-        <section className="forecast-kpi"><span>Validation R²</span><strong>{forecastPreview.r2.toFixed(3)}</strong><p>Based on synthetic test data</p></section>
+        <section className="forecast-kpi">
+          <span>Forecast horizon</span>
+          <strong>8 <small>weeks</small></strong>
+          <p>Weekly total requests</p>
+        </section>
+        <section className="forecast-kpi">
+          <span>Average prediction</span>
+          <strong>{avgPrediction.toFixed(1)}</strong>
+          <p>Requests per forecast week</p>
+        </section>
+        <section className="forecast-kpi">
+          <span>Validation MAE</span>
+          <strong>{Number(metrics.mae).toFixed(2)}</strong>
+          <p>Requests · five time-ordered folds</p>
+        </section>
+        <section className="forecast-kpi">
+          <span>Validation R²</span>
+          <strong>{Number(metrics.r2).toFixed(3)}</strong>
+          <p>{isLiveBackend ? "Calculated from uploaded CSV dataset" : "Based on synthetic test data"}</p>
+        </section>
       </div>
       <section className="forecast-panel">
         <div className="forecast-section-header">
@@ -57,11 +121,11 @@ const Forecast: React.FC = () => {
             <table className="data-table forecast-table">
               <thead><tr><th>Week</th><th>Starting</th><th>Requests (estimated)</th></tr></thead>
               <tbody>
-                {forecastPreview.predictions.map((week) => (
-                  <tr key={week.week_start}>
-                    <td>{week.week_horizon}</td>
-                    <td>{formatWeek(week.week_start)}</td>
-                    <td><strong>{week.predicted_requests.toFixed(1)}</strong></td>
+                {predictions.map((week: any, idx: number) => (
+                  <tr key={week.date || week.week_start || idx}>
+                    <td>{week.week_horizon || idx + 1}</td>
+                    <td>{formatWeek(week.date || week.week_start)}</td>
+                    <td><strong>{Number(week.predicted_requests).toFixed(1)}</strong></td>
                   </tr>
                 ))}
               </tbody>

@@ -7,7 +7,7 @@ import pandas as pd
 import io
 
 # FastAPI's data analysis 
-from ml_service import generate_poisson_forecast
+from ml_service import process_ml_pipeline
 
 """
 main.py
@@ -162,22 +162,55 @@ def health_check():
 #       POST is used for sending payload data or uploading files to the server
 @app.post("/api/upload")
 async def upload_dataset(file: UploadFile = File(...)):     # Tells FastAPI to expect a file transmission from the HTTP request
-    if not file.filename.endswith(('.xlsx', '.xls', '.csv')):   # so far, I believe we will only accept CSV or Excel format, so we will reject any other filename extension at the get go
-        raise HTTPException(status_code=400, detail="File must be a CSV file or an Excel spreadsheet.")
+    if not file.filename.lower().endswith('.csv'):   # we are only accepting CSVs, sorry...
+        raise HTTPException(
+            status_code = 400,
+             detail = "Unsupported format. File must be a CSV file, please upload a CSV file (.csv)"
+        )
 
     contents = await file.read() # Asynchronously [non-blocking] reads the contents beamed from HTTP to be proccessed, will not busy the thread while bytes are being transfered
-    excel_file = pd.ExcelFile(io.BytesIO(contents)) #   turns the literaly bytes into an in-memory stream so that Pandas can read it as if it was a file on disk without needing to save it as a file
-    
-    if file.filename.endswith('.csv'):
-        session_data["ML_Weekly"] = pd.read_csv(io.BytesIO(contents))
-    else:
-        excel_file = pd.ExcelFile(io.BytesIO(contents))
-        for sheet_name in excel_file.sheet_names:
-        #   the case that the excel has multiple tabs/worksheets, read them as well
-            session_data[sheet_name] = pd.read_excel(excel_file, sheet_name=sheet_name)
-            #store all sheets of excel into session_data dictionary
 
-    return {"status": "success", "sheets_loaded": list(session_data.keys())}
+    if len(contents) == 0:
+        raise HTTPException(
+            status_code = 400,
+            detail = "Uploaded CSV file is empty."
+        )
+    
+    try:
+        # Load the CSV into pandas DataFrame
+        df = pd.read_csv(io.BytesIO(contents))
+        session_data["ML_Weekly"] = df
+
+        # Execute Poisoon Regression Pipeline
+        processed_results = process_ml_pipeline(df)
+        session_data["processed_results"] = processed_results
+    
+    except Exception as e:
+        if isinstance(e, HTTPException):
+            raise e
+        raise HTTPException(
+            status_code = 400,
+            detail = f"Failed to process CSV: {str(e)}"
+        )
+
+    return {
+        "status": "success",
+        "filename": file.filename,
+        "sheets_loaded": ["ML_Weekly"]
+    }
+    
+    #excel_file = pd.ExcelFile(io.BytesIO(contents)) #   turns the literaly bytes into an in-memory stream so that Pandas can read it as if it was a file on disk without needing to save it as a file
+    #
+    #if file.filename.endswith('.csv'):
+    #    session_data["ML_Weekly"] = pd.read_csv(io.BytesIO(contents))
+    #else:
+    #    excel_file = pd.ExcelFile(io.BytesIO(contents))
+    #    for sheet_name in excel_file.sheet_names:
+    #    #   the case that the excel has multiple tabs/worksheets, read them as well
+    #        session_data[sheet_name] = pd.read_excel(excel_file, sheet_name=sheet_name)
+    #        #store all sheets of excel into session_data dictionary
+
+    #return {"status": "success", "sheets_loaded": list(session_data.keys())}
     #   returns whether or not the file was successfully injested into Backend.
 
 #   HTTP request at URL path /api/forecast
@@ -185,12 +218,35 @@ async def upload_dataset(file: UploadFile = File(...)):     # Tells FastAPI to e
 
 @app.get("/api/forecast")
 def get_forecast():
-    if "ML_Weekly" not in session_data:
+    if "processed_results" not in session_data:
         raise HTTPException(
-            status_code=404, 
-            detail="No data found. Upload 'retriever_care_data.xlsx' first."
+            status_code = 404,
+            detail = "No data found. Upload a CSV file first."
         )
 
-    # Pass the stored ML_Weekly DataFrame to our ML function
-    forecast_results = generate_poisson_forecast(session_data["ML_Weekly"])
-    return forecast_results
+    return {
+        "status": "success",
+        "predictions": session_data["processed_results"]["forecast"]
+    }
+    #if "ML_Weekly" not in session_data:
+    #    raise HTTPException(
+    #        status_code=404, 
+    #       detail="No data found. Upload 'retriever_care_data.xlsx' first."
+    #    )
+
+    #   # Pass the stored ML_Weekly DataFrame to our ML function
+    #   forecast_results = generate_poisson_forecast(session_data["ML_Weekly"])
+    # return forecast_results
+
+@app.get("/api/metrics")
+def get_metrics():
+    if "processed_results" not in session_data:
+        raise HTTPException(
+            status_code = 404,
+            detail = "No data found. upload a CSV file first."
+        )
+    
+    return {
+        "status": "success",
+        "metrics": session_data["processed_results"]["metrics"]
+    }
