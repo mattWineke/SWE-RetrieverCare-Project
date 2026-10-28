@@ -1,8 +1,6 @@
 ### Project Documentation
 
 |[ Overview ](README.md)|[ Installation ](CLEAN-SLATE-SETUP.md)|[ API Docs ](API_GUIDE.md)|
-| :---: | :---: | :---: | :---: |
-
 ---
 
 # Retriever CARE — Retriever-Themed Frontend Prototype
