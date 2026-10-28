@@ -1,211 +1,55 @@
-# Retriever CARE Demand Forecasting
+# Retriever CARE — Retriever-Themed Frontend Prototype
 
-Retriever CARE Essentials is a UMBC campus resource that supports students with essential needs. This project is building a software system to help organize Retriever CARE data and provide useful visualizations and forecasting tools for staff.
+React + TypeScript + Vite web interface for the Retriever CARE Basic Needs Impact & Demand Forecasting System.
 
-The machine-learning portion of the project focuses on forecasting **weekly Retriever CARE request volume** from academic-calendar information and recent demand history.
+**Development branch:** ui. This branch is independent of Lewis's FastAPI and the MySQL/ML service branch. Nothing on these pages is connected to a live backend.
 
-> **Project status:** In development. The current machine-learning model and results are a proof of concept built with privacy-safe synthetic data.
+## Run locally
 
-## Machine Learning Overview
+Node.js 20.19+ or 22.12+ is required for Vite 8.
 
-The current forecasting model uses **Poisson Regression** with L2 regularization and a time-aware validation strategy.
+    npm ci
+    npm run build
+    npm run lint
+    npm run dev
 
-Key design choices:
+On Windows PowerShell, use npm.cmd instead of npm if script execution is restricted.
 
-- `PoissonRegressor` for non-negative count-style demand forecasting
-- `StandardScaler` to normalize model inputs
-- `TimeSeriesSplit` with 5 folds so training data always occurs before test data
-- Recursive lag features for multi-week future forecasting
-- 8-week future demand forecast
-- Cross-validated predictions for realistic model evaluation
-- Separate visualization script for model analysis and portfolio-ready charts
+The local page usually appears at http://localhost:5173/.
 
-Current model settings:
+## Interface
 
-| Setting | Value |
-|---|---:|
-| Model | Poisson Regression |
-| Regularization alpha | 3.0 |
-| Cross-validation | 5-fold `TimeSeriesSplit` |
-| Usable historical weeks | 105 |
-| Forecast horizon | 8 weeks |
+The visual design follows a gold-and-charcoal Retriever-inspired reference:
+- Split gold-and-black welcome/login experience; original paw motif, not an official university logo
+- Charcoal navigation sidebar and bright gold workspace
+- Dashboard with fictional walk-in, screening, case and swipe-program metrics
+- New **Demand Forecast** page with a chart of real Poisson-model calculations from the synthetic workbook
+- Model transparency: 8-week prediction table, alpha, validation MAE/RMSE/R², and calendar assumptions
+- Downloadable dashboard CSV (UI sample data) and forecast CSV (saved model output)
+- Student Stories and Weekly Data Entry screens
 
-## Current Model Performance
+Access for sample accounts: Admin and Staff can see all pages; Leader can see Dashboard and Demand Forecast.
 
-Current cross-validation results:
+### Forecast data provenance (important)
 
-| Metric | Result |
-|---|---:|
-| MAE | **6.56 requests** |
-| RMSE | **9.51 requests** |
-| R² | **0.823** |
-| Fold MAE standard deviation | **2.23** |
+The data/forecastPreview.ts snapshot was calculated with the project's current Poisson regression model on Retriever_CARE_Synthetic_Prototype.xlsx, using 105 usable training weeks through **August 31, 2026**. With alpha=3.0 and five ordered validation folds, CV MAE is about 6.56, RMSE about 9.51 and R² about 0.823. Eight recursive sample forecast weeks run from **September 7 to October 26, 2026**.
 
-Fold-by-fold performance:
+These dates are **now historical**; the page does not automatically retrain or make live predictions. The example assumes normal in-session future weeks without exams or breaks and an unbroken week-of-period count, which may be inaccurate. UI sample metrics on the rest of the dashboard come from data/mockData.ts; they are not produced by this model.
 
-| Fold | MAE | RMSE | R² |
-|---:|---:|---:|---:|
-| 1 | 10.19 | 12.52 | 0.371 |
-| 2 | 3.41 | 4.09 | 0.891 |
-| 3 | 7.40 | 9.78 | 0.819 |
-| 4 | 5.54 | 6.98 | 0.825 |
-| 5 | 6.29 | 11.57 | 0.394 |
+The reusable forecasting implementation lives on feature/data-ingestion-metrics under ml/forecast_service.py. Lewis must integrate it and provide an API contract for live refresh. Do not mistake his current /api/forecast mock for real predictions.
 
-The variation between folds is expected in a time-series setting because each fold represents a different historical period and demand pattern.
+### Safety and privacy
 
-## Model Features
+The login uses client-side sample accounts and is not server-backed authentication. Do not use real accounts or identifiable student data. Stories and Data Entry exist in browser memory only; uploading and writing to MySQL are not enabled through this UI. The Messages placeholder was removed from the UI until that feature is in scope.
 
-The model currently uses the following inputs:
+## Next integration tasks
 
-- `Week_of_Period`
-- `In_Session`
-- `Midterm_Flag`
-- `Finals_Flag`
-- `Break_Flag`
-- `Prior_Week_Requests`
-- `Prior_4W_Avg`
+- Lewis: expose the true ml.forecast_service.generate_forecast result through a validated API; handle errors, run access checks server-side, and agree on calendar input sources
+- UI: replace data/forecastPreview.ts with a typed API client, fetching valid model output and providing loading/error/empty states
+- Team: connect approved weekly aggregates, preserve privacy controls, document the schema and API field definitions
 
-Prediction target:
+See API_INTEGRATION_GUIDE.md on feature/data-ingestion-metrics.
 
-- `Total_Requests`
+## Interface cleanup (October 2026)
 
-The lag features allow the model to use recent demand behavior while the academic-calendar features provide context about where each week falls within the semester.
-
-## Repository Files
-
-```text
-SWE-RetrieverCare-Project/
-├── README.md
-├── Retriever_CARE_Synthetic_Prototype.xlsx
-├── retriever_care_ML_model.py
-└── retriever_care_visualizations.py
-```
-
-### `retriever_care_ML_model.py`
-
-The main machine-learning script:
-
-- loads and cleans weekly Retriever CARE data
-- trains the Poisson regression model
-- performs 5-fold time-series cross-validation
-- calculates MAE, RMSE, and R²
-- trains the final model on all available historical data
-- displays feature coefficients
-- generates an 8-week recursive forecast
-- plots historical requests, held-out test predictions, and future forecasts
-
-### `retriever_care_visualizations.py`
-
-Generates reusable model-analysis visuals and supporting CSV files.
-
-Running the script creates a `visuals/` directory containing:
-
-```text
-visuals/
-├── actual_vs_cv_predicted.png
-├── actual_vs_cv_predictions_over_time.png
-├── cv_residuals_over_time.png
-├── cv_mae_by_fold.png
-├── cv_r2_by_fold.png
-├── feature_coefficients.png
-├── recent_history_plus_forecast.png
-├── cross_validated_predictions.csv
-├── cv_fold_metrics.csv
-├── overall_metrics.csv
-├── feature_coefficients.csv
-└── future_predictions.csv
-```
-
-These visuals are useful for evaluating model behavior, communicating results, and presenting the project in a portfolio.
-
-## Running the Project
-
-### Requirements
-
-The ML scripts use:
-
-- Python
-- pandas
-- NumPy
-- scikit-learn
-- Matplotlib
-- openpyxl
-
-Install the required Python packages with:
-
-```bash
-pip install pandas numpy scikit-learn matplotlib openpyxl
-```
-
-### Generate Model Visuals
-
-From the repository directory:
-
-```bash
-python retriever_care_visualizations.py
-```
-
-The visualization script will use either:
-
-- `retriever_care_data.xlsx`, or
-- `Retriever_CARE_Synthetic_Prototype.xlsx`
-
-and will write the generated outputs to the `visuals/` directory.
-
-### Run the Main ML Model
-
-The current ML model expects:
-
-```text
-retriever_care_data.xlsx
-```
-
-If using the included synthetic prototype workbook, either rename it to `retriever_care_data.xlsx` or update the `EXCEL_FILE` setting at the top of `retriever_care_ML_model.py`.
-
-Then run:
-
-```bash
-python retriever_care_ML_model.py
-```
-
-## Forecasting Approach
-
-For each future week, the model constructs the next feature row using:
-
-1. the next `Week_of_Period`
-2. academic-calendar flags
-3. the previous week's request count
-4. the average of the previous four weeks
-
-The newly predicted request count is then added to the request history and used when forecasting the following week. This allows the model to generate a recursive multi-week forecast.
-
-The current future-calendar logic assumes upcoming forecast weeks are normal in-session weeks unless the script is updated with known midterm, finals, or break dates.
-
-## Data Privacy
-
-The dataset currently stored in this repository is **synthetic** and does not contain real student records or personally identifiable information.
-
-Current performance should therefore be interpreted as **proof-of-concept model performance**, not as validated performance on actual Retriever CARE usage data.
-
-The project is intended to work with aggregate or appropriately de-identified data rather than exposing individual student information.
-
-## Current Development Goals
-
-The machine-learning portion is continuing to evolve. Current areas of work include:
-
-- improving forecast accuracy and stability across time periods
-- evaluating feature usefulness
-- improving future academic-calendar handling
-- expanding model visualizations
-- comparing predicted demand with actual demand as additional data becomes available
-- integrating forecasting output into the broader Retriever CARE application
-
-## Technologies
-
-- Python
-- pandas
-- NumPy
-- scikit-learn
-- Matplotlib
-- Excel / openpyxl
-- Git / GitHub
+The Messages navigation item and route are intentionally removed until the team defines that feature. Prominent development/demo warning banners have been removed from the visible pages to simplify the design. The Forecast view retains a small data-source caption showing its synthetic training period and saved prediction dates; the README and CSV outputs preserve full provenance. UI metrics remain sample values, the forecast snapshot is fixed, the login is not production authentication, and data-entry records are only stored in the current browser session.

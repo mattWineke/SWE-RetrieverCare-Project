@@ -9,3 +9,13 @@ __pycache__/
 .pytest_cache/
 *.py[cod]
 visuals/
+node_modules/
+dist/
+.env
+.env.local
+*.local
+.vite/
+.DS_Store
+.venv/
+__pycache__/
+*.pyc
