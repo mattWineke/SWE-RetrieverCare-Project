@@ -15,11 +15,11 @@ const split = (x(7) + x(8)) / 2;
 const ForecastChart: React.FC = () => (
   <div className="forecast-chart">
     <div className="chart-legend" aria-hidden="true">
-      <span><i className="legend-actual" /> Historical actuals</span>
-      <span><i className="legend-forecast" /> Poisson predictions</span>
+      <span><i className="legend-actual" /> Recorded requests</span>
+      <span><i className="legend-forecast" /> Estimated future requests</span>
     </div>
     <svg viewBox={"0 0 " + W + " " + H} role="img"
-      aria-label="Observed weekly request counts through August 31, 2026, followed by eight Poisson forecast values increasing from 40.2 to 52.7 requests.">
+      aria-label="Solid black line: recorded weekly requests through August 31, 2026. Dashed gold line: estimated weekly requests for the next eight weeks.">
       <rect x={split} y={top} width={W - right - split} height={bottom - top}
         fill="#fff1c9" opacity=".7" />
       {[0, 20, 40, 60].map((tick) => (
@@ -32,7 +32,7 @@ const ForecastChart: React.FC = () => (
       ))}
       <line x1={split} x2={split} y1={top} y2={bottom}
         stroke="#b29138" strokeDasharray="5 5" />
-      <text x={x(8) + 4} y={top + 15} fontSize="12" fill="#816316">FORECAST</text>
+      <text x={x(8) + 4} y={top + 15} fontSize="12" fill="#816316">ESTIMATES</text>
       <polyline points={actual} fill="none" stroke="#242424"
         strokeWidth="3.5" strokeLinejoin="round" strokeLinecap="round" />
       <polyline points={future} fill="none" stroke="#e3a100"
