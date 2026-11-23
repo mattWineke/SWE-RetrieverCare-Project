@@ -1,4 +1,4 @@
--- Retriever CARE: local MySQL schema for synthetic weekly aggregate metrics.
+-- Retriever CARE: local MySQL schema for aggregate metrics and dashboard user accounts.
 -- MySQL 8.0.16+ (8.4 LTS recommended). Safe to run multiple times.
 -- This script creates tables; it does not import workbook rows or create user accounts.
 
@@ -48,4 +48,23 @@ CREATE TABLE IF NOT EXISTS sync_runs (
     error_message TEXT NULL,
     PRIMARY KEY (sync_id),
     INDEX idx_sync_started_at (started_at)
+) ENGINE = InnoDB;
+
+-- User accounts for dashboard access. This creates account records only;
+-- login, password hashing, invitations, and authorization belong in the API.
+CREATE TABLE IF NOT EXISTS users (
+    user_id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT,
+    full_name VARCHAR(150) NOT NULL,
+    email VARCHAR(254) NOT NULL,
+    password_hash VARCHAR(255) NULL,
+    role ENUM('staff', 'leader', 'admin') NOT NULL DEFAULT 'staff',
+    status ENUM('pending', 'active', 'disabled') NOT NULL DEFAULT 'pending',
+    created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+        ON UPDATE CURRENT_TIMESTAMP,
+    last_login_at TIMESTAMP NULL DEFAULT NULL,
+
+    PRIMARY KEY (user_id),
+    UNIQUE KEY uq_users_email (email),
+    INDEX idx_users_role_status (role, status)
 ) ENGINE = InnoDB;
