@@ -6,6 +6,11 @@ import type { Range } from "./data/mockData";
 import { useAuth } from "./auth/useAuth";
 import PawMark from "./components/PawMark";
 import { forecastPreview, averageForecast } from "./data/forecastPreview";
+import StudentInfoPanel from "./components/StudentInfoPanel";
+import WalkInBreakdown from "./components/WalkInBreakdown";
+import ServiceDetailTable from "./components/ServiceDetailTable";
+import { share } from "./data/insights";
+import { TIER_NOTE } from "./data/access";
 
 const INFO: Record<string, string> = {
   walkins: "Sample walk-in totals grouped by time of day.",
@@ -19,6 +24,9 @@ const Dashboard: React.FC = () => {
   const { user } = useAuth();
   const data = getDashboardData(range);
   const rangeName = RANGES.find((item) => item.key === range)?.label ?? "Today";
+  const role = user?.role;
+  const detailed = role === "staff" || role === "admin"; // staff and admin get extra explanation
+  const walkTotal = totalWalkIns(data);
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([toCsv(range, data)], { type: "text/csv" }));
     const anchor = document.createElement("a");
@@ -37,7 +45,7 @@ const Dashboard: React.FC = () => {
         </div>
         <div className="viewer-tag"><span className="viewer-tag-icon"><PawMark /></span>
           <div><strong>{user?.role === "admin" ? "Admin" : user?.role === "leader" ? "Leader" : "Staff"} view</strong>
-            <small>Workspace overview</small></div>
+            <small>{user ? TIER_NOTE[user.role] : "Workspace overview"}</small></div>
         </div>
       </header>
       <div className="dashboard-toolbar">
@@ -58,15 +66,21 @@ const Dashboard: React.FC = () => {
           <div className="chart-total"><div><span className="metric-kicker">TOTAL WALK-INS</span>
             <strong>{totalWalkIns(data)}</strong></div>
             <span className="chart-summary-note">Student visits · {rangeName.toLowerCase()}</span></div>
-          <BarChart bars={data.walkIns} /><BarLabels bars={data.walkIns} />
+          {user?.role === "leader" ? (
+            <p className="chart-caption">Time-of-day detail is available to staff and admin.</p>
+          ) : (
+            <><BarChart bars={data.walkIns} /><BarLabels bars={data.walkIns} />{role && <WalkInBreakdown bars={data.walkIns} role={role} />}</>
+          )}
         </Card>
         <div className="dashboard-mini-grid">
           <Card title="Students Screened" onMore={() => setInfo("screened")}>
             <PieChart percent={data.screenedPercent} /><p className="chart-caption">Screenings completed</p>
+            {detailed && <p className="chart-caption">About {share(walkTotal, data.screenedPercent)} of {walkTotal} visits ({data.screenedPercent}%) included a screening.</p>}
           </Card>
           <Card title="Cases Resolved" onMore={() => setInfo("cases")}>
             <PieChart percent={data.casesResolvedPercent} />
             <p className="chart-caption">{data.casesStudents} students with cases</p>
+            {detailed && <p className="chart-caption">About {share(data.casesStudents, data.casesResolvedPercent)} of {data.casesStudents} cases resolved ({data.casesResolvedPercent}%).</p>}
           </Card>
         </div>
         <Card title="Save a Swipe" onMore={() => setInfo("swipe")}>
@@ -76,8 +90,19 @@ const Dashboard: React.FC = () => {
             <StatBox label="Enrollment" value={data.saveASwipe.enrollment} />
             <StatBox label="Swipes Lost" value={data.saveASwipe.swipesLost} />
           </div>
+          {detailed && (
+            <dl className="model-facts">
+              <div><dt>Utilization</dt><dd>Share of donated swipes that were redeemed.</dd></div>
+              <div><dt>Enrollment</dt><dd>Share of eligible students enrolled in the program.</dd></div>
+              <div><dt>Swipes Lost</dt><dd>Share of swipes that expired unredeemed.</dd></div>
+            </dl>
+          )}
         </Card>
       </div>
+      {/* Student info, shown at the level of detail this role is cleared for */}
+      <ServiceDetailTable />
+      <StudentInfoPanel />
+
       <section className="forecast-teaser" aria-label="Poisson model forecast preview">
         <div className="forecast-teaser-text">
           <p className="section-overline">YOUR FORECASTING MODEL</p>
