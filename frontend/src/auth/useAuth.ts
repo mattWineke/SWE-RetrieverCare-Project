@@ -4,7 +4,8 @@ export type Role = "admin" | "staff" | "leader";
 export type User = { email: string; role: Role };
 export type AuthState = {
   user: User | null;
-  login: (email: string, password: string) => boolean;
+  // Change Promise<boolean> for asych network  calls
+  login: (email: string, password: string) => Promise<boolean>;
   logout: () => void;
 };
 

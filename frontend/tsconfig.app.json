@@ -22,5 +22,24 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["*.ts", "*.tsx", "auth/**/*.tsx", "components/**/*.tsx", "data/**/*.ts"]
+  "include": [
+    "*.ts",
+    "*.tsx",
+    "auth/**/*.tsx",
+    "src/components/**/*.tsx",
+    "data/**/*.ts",
+    "frontend/App.tsx",
+    "frontend/Dashboard.tsx",
+    "frontend/DataEntry.tsx",
+    "frontend/Forecast.tsx",
+    "frontend/main.tsx",
+    "frontend/Login.tsx",
+    "frontend/Stories.tsx",
+    "src/main.tsx",
+    "src/App.tsx",
+    "src/Dashboard.tsx",
+    "src/DataEntry.tsx",
+    "src/Forecast.tsx",
+    "src/Login.tsx"
+  ]
 }

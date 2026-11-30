@@ -23,6 +23,8 @@ This document covers how to install, run, test, and understand the server logs f
     # 3. Install required dependencies (run in .venv terminal)
 
     python -m pip install -r requirements.txt
+      or
+    pip install fastapi uvicorn pandas pydantic scikit-learn mysql-connector-python
 
 2.  Running the API Server
     Start the Uvicorn web server using the local Python executable inside .venv:

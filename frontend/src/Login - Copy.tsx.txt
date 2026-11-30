@@ -4,9 +4,9 @@ import { useAuth } from "./auth/useAuth";
 import PawMark from "./components/PawMark";
 
 const demoAccounts = [
-  { role: "Admin", email: "admin@umbc.edu", password: "admin123" },
-  { role: "Staff", email: "staff@umbc.edu", password: "staff123" },
-  { role: "Leader", email: "leader@umbc.edu", password: "leader123" }
+  { role: "Admin", email: "admin@umbc.edu", password: "password123" },
+  { role: "Staff", email: "staff@umbc.edu", password: "password123" },
+  { role: "Leader", email: "leader@umbc.edu", password: "password123" }
 ];
 const Login: React.FC = () => {
   const navigate = useNavigate();
@@ -14,14 +14,18 @@ const Login: React.FC = () => {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
-  const handleLogin = (event: React.FormEvent<HTMLFormElement>) => {
+  const handleLogin = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (login(email, password)) {
+
+    const success = await login(email,password);
+
+    if (success) {
       setError("");
       navigate("/dashboard");
     } else {
       setError("Email or password is incorrect.");
     }
+
   };
   return (
     <main className="login-shell">
