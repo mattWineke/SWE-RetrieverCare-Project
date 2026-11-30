@@ -2,10 +2,16 @@ import { createContext, useContext } from "react";
 
 export type Role = "admin" | "staff" | "leader";
 export type User = { email: string; role: Role };
+
+export type AuthResult = {
+  success: boolean;
+  errorMsg?: string;
+};
+
 export type AuthState = {
   user: User | null;
   // Change Promise<boolean> for asych network  calls
-  login: (email: string, password: string) => Promise<boolean>;
+  login: (email: string, password: string) => Promise<AuthResult>;
   logout: () => void;
 };
 
