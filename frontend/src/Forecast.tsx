@@ -3,14 +3,16 @@ import PawMark from "./components/PawMark";
 import ForecastChart from "./components/ForecastChart";
 import { forecastCsv, forecastPreview } from "./data/forecastPreview";
 
-const formatWeek = (isoDate: string): string =>
-  new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" })
-    .format(new Date(isoDate + "T12:00:00"));
+const formatWeek = (isoDate: string): string => {
+  if (!isoDate) return "";
+  const d = new Date(isoDate + "T12:00:00");
+  if (isNaN(d.getTime())) return isoDate;
+  return new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(d);
+};
 
 const Forecast: React.FC = () => {
-  {/*Lewis was here*/}
-  // Live FastAPI Backend States
   const [predictions, setPredictions] = useState<any[]>(forecastPreview.predictions);
+  const [historicalData, setHistoricalData] = useState<any[]>([]);
   const [metrics, setMetrics] = useState<any>({
     mae: forecastPreview.mae,
     r2: forecastPreview.r2,
@@ -22,22 +24,36 @@ const Forecast: React.FC = () => {
   useEffect(() => {
     const fetchLiveForecast = async () => {
       try {
-        const [forecastRes, metricsRes] = await Promise.all([
-          fetch("http://127.0.0.1:8000/api/forecast"),
-          fetch("http://127.0.0.1:8000/api/metrics")
+        const API_BASE = "http://" + "127.0.0.1:8000";
+        const [forecastRes, metricsRes, entriesRes] = await Promise.all([
+          fetch(`${API_BASE}/api/forecast`),
+          fetch(`${API_BASE}/api/metrics`),
+          fetch(`${API_BASE}/api/data-entries`)
         ]);
 
-        if (forecastRes.ok && metricsRes.ok) {
+        if (forecastRes.ok) {
           const forecastData = await forecastRes.json();
-          const metricsData = await metricsRes.json();
-
           if (forecastData.predictions) {
             setPredictions(forecastData.predictions);
+            setIsLiveBackend(true);
           }
+        }
+
+        if (metricsRes.ok) {
+          const metricsData = await metricsRes.json();
           if (metricsData.metrics) {
             setMetrics(metricsData.metrics);
           }
-          setIsLiveBackend(true);
+        }
+
+        if (entriesRes.ok) {
+          const entriesData = await entriesRes.json();
+          if (entriesData.entries) {
+            const sorted = [...entriesData.entries].sort((a: any, b: any) => 
+              a.week_start.localeCompare(b.week_start)
+            );
+            setHistoricalData(sorted);
+          }
         }
       } catch (err) {
         console.warn("FastAPI backend offline or no dataset uploaded yet. Using static fallback.", err);
@@ -51,14 +67,25 @@ const Forecast: React.FC = () => {
     ? predictions.reduce((acc, curr) => acc + (Number(curr.predicted_requests) || 0), 0) / predictions.length
     : 0;
 
+  const trainedThroughDate = historicalData.length > 0 
+    ? historicalData[historicalData.length - 1].week_start 
+    : forecastPreview.trained_through;
+  const forecastStartDate = predictions.length > 0 
+    ? (predictions[0].date || predictions[0].week_start) 
+    : "2026-09-07";
+  const forecastEndDate = predictions.length > 0 
+    ? (predictions[predictions.length - 1].date || predictions[predictions.length - 1].week_start) 
+    : "2026-10-26";
+
   const exportCsv = () => {
     const url = URL.createObjectURL(new Blob([forecastCsv()], { type: "text/csv;charset=utf-8" }));
     const link = document.createElement("a");
     link.href = url;
-    link.download = "retriever-care-synthetic-poisson-forecast.csv";
+    link.download = "retriever-care-poisson-forecast.csv";
     link.click();
     URL.revokeObjectURL(url);
   };
+
   return (
     <div className="forecast-page">
       <header className="forecast-hero">
@@ -103,15 +130,23 @@ const Forecast: React.FC = () => {
           <div>
             <p className="section-overline">HISTORICAL ACTUALS + MODEL OUTPUT</p>
             <h2>Weekly demand outlook</h2>
-            <p>Solid black shows observed counts; dashed gold shows the recursive Poisson forecast.</p>
-            <p className="forecast-source">Synthetic model snapshot · Training through Aug 31, 2026 · Forecast Sep 7–Oct 26, 2026</p>
+            <p>Solid blue shows observed counts; dashed gold shows the recursive Poisson forecast.</p>
+            <p className="forecast-source">
+              {isLiveBackend ? (
+                <>Live Engine Snapshot · Training through {formatWeek(trainedThroughDate)} · Forecast {formatWeek(forecastStartDate)} – {formatWeek(forecastEndDate)}</>
+              ) : (
+                <>Synthetic model snapshot · Training through Aug 31, 2026 · Forecast Sep 7–Oct 26, 2026</>
+              )}
+            </p>
           </div>
           <button type="button" className="export-button" onClick={exportCsv}>
             <span aria-hidden="true">↓</span> Export forecast CSV
           </button>
         </div>
-        <ForecastChart />
+
+        <ForecastChart historical={historicalData} forecast={predictions} />
       </section>
+
       <div className="forecast-details-grid">
         <section className="forecast-panel">
           <div className="forecast-section-header">
@@ -140,10 +175,10 @@ const Forecast: React.FC = () => {
           <dl className="model-facts">
             <div><dt>Model</dt><dd>Poisson regression</dd></div>
             <div><dt>Regularization strength</dt><dd>α = {forecastPreview.alpha.toFixed(1)}</dd></div>
-            <div><dt>Historical weeks used</dt><dd>{forecastPreview.usable_weeks} of {forecastPreview.received_weeks}</dd></div>
-            <div><dt>Validation</dt><dd>{forecastPreview.folds} time-ordered folds</dd></div>
-            <div><dt>RMSE</dt><dd>{forecastPreview.rmse.toFixed(2)} requests</dd></div>
-            <div><dt>Training data through</dt><dd>{formatWeek(forecastPreview.trained_through)}</dd></div>
+            <div><dt>Historical weeks used</dt><dd>{metrics.usable_weeks || forecastPreview.usable_weeks} of {historicalData.length || forecastPreview.received_weeks}</dd></div>
+            <div><dt>Validation</dt><dd>{forecastPreview.folds || 5} time-ordered folds</dd></div>
+            <div><dt>RMSE</dt><dd>{Number(metrics.rmse || forecastPreview.rmse).toFixed(2)} requests</dd></div>
+            <div><dt>Training data through</dt><dd>{formatWeek(trainedThroughDate)}</dd></div>
           </dl>
           <details className="model-method-details">
             <summary>Model assumptions</summary>
@@ -156,4 +191,5 @@ const Forecast: React.FC = () => {
     </div>
   );
 };
+
 export default Forecast;

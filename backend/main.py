@@ -236,6 +236,54 @@ session_data = {}
 
 #    the API intercepts the HTTP request at URL path /api/health
 #    and tells the server that the to run the 'GET method' run health_check() function
+
+# Helper function: Guarantees that the ML pipeline is retrained whenever data changes or server restarts
+def ensure_ml_processed():
+    # If processed_results is already in memory RAM, we are good to go
+    if "processed_results" in session_data and session_data["processed_results"]:
+        return session_data["processed_results"]
+
+    # Otherwise, attempt to load stored records from DB (SQLite/MySQL) and run the ML pipeline
+    conn = sqlite3.connect(SQLITE_DB)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    cursor.execute("SELECT week_start, total_requests, unique_students, food_pounds FROM weekly_metrics ORDER BY week_start ASC")
+    rows = cursor.fetchall()
+    conn.close()
+
+    if not rows or len(rows) < 10:
+        return None
+
+    # Convert database rows into DataFrame
+    df = pd.DataFrame([dict(r) for r in rows])
+    df.rename(columns={
+        "week_start": "Week_Start",
+        "total_requests": "Total_Requests",
+        "unique_students": "Unique_Students",
+        "food_pounds": "Food_Pounds"
+    }, inplace=True)
+
+    # Auto Feature Engineering for missing ML columns
+    if "Week_of_Period" not in df.columns:
+        df["Week_of_Period"] = range(1, len(df) + 1)
+    if "In_Session" not in df.columns:
+        df["In_Session"] = 1
+    if "Midterm_Flag" not in df.columns:
+        df["Midterm_Flag"] = 0
+    if "Finals_Flag" not in df.columns:
+        df["Finals_Flag"] = 0
+    if "Break_Flag" not in df.columns:
+        df["Break_Flag"] = 0
+    if "Prior_Week_Requests" not in df.columns:
+        df["Prior_Week_Requests"] = df["Total_Requests"].shift(1).bfill().fillna(df["Total_Requests"])
+    if "Prior_4W_Avg" not in df.columns:
+        df["Prior_4W_Avg"] = df["Total_Requests"].shift(1).rolling(4, min_periods=1).mean().bfill().fillna(df["Total_Requests"])
+
+    # Run ML pipeline & update session RAM cache
+    processed = process_ml_pipeline(df)
+    session_data["processed_results"] = processed
+    return processed
+
 @app.get("/api/health")
 def health_check():
     # Dynamically checks API status and verifies active DB connectivity
@@ -400,6 +448,24 @@ async def upload_dataset(file: UploadFile = File(...)):     # Tells FastAPI to e
             df = raw_df
             is_raw = False
         
+
+        # --- AUTO FEATURE ENGINEERING ---
+        # Ensure all required ML feature columns exist so process_ml_pipeline succeeds for raw files
+        if "Week_of_Period" not in df.columns:
+            df["Week_of_Period"] = range(1, len(df) + 1)
+        if "In_Session" not in df.columns:
+            df["In_Session"] = 1
+        if "Midterm_Flag" not in df.columns:
+            df["Midterm_Flag"] = 0
+        if "Finals_Flag" not in df.columns:
+            df["Finals_Flag"] = 0
+        if "Break_Flag" not in df.columns:
+            df["Break_Flag"] = 0
+        if "Prior_Week_Requests" not in df.columns:
+            df["Prior_Week_Requests"] = df["Total_Requests"].shift(1).bfill().fillna(df["Total_Requests"])
+        if "Prior_4W_Avg" not in df.columns:
+            df["Prior_4W_Avg"] = df["Total_Requests"].shift(1).rolling(4, min_periods=1).mean().bfill().fillna(df["Total_Requests"])
+
         # Store in session RAM & execute ML prediction pipeline
         session_data["ML_Weekly"] = df
         processed_results = process_ml_pipeline(df)
@@ -465,37 +531,70 @@ async def upload_dataset(file: UploadFile = File(...)):     # Tells FastAPI to e
 # --- FORECAST ENDPOINT  
 @app.get("/api/forecast") 
 def get_forecast(): 
-    # Returns 8-week Poisson model predictions. Checks active session RAM first, then falls back to reading persistent records from SQLite/MySQL. 
-    if "processed_results" in session_data: 
-        return { 
-            "status": "success", 
-            "predictions": session_data["processed_results"]["forecast"] 
-        } 
+    # Returns 8-week Poisson model predictions. Checks active session RAM first, then falls back to re-training from SQLite/MySQL.
+    processed = ensure_ml_processed()
+    if processed and "forecast" in processed:
+        return {
+            "status": "success",
+            "predictions": processed["forecast"]
+        }
     
-    # DB Fallback Read if RAM session is empty 
-    conn = sqlite3.connect(SQLITE_DB) 
-    conn.row_factory = sqlite3.Row 
-    cursor = conn.cursor() 
-    cursor.execute("SELECT * FROM weekly_metrics ORDER BY week_start DESC LIMIT 8") 
-    rows = cursor.fetchall() 
-    conn.close() 
-
-    if not rows: 
-        raise HTTPException(status_code=404, detail="No forecast or metric data found. Upload a CSV file first.") 
-    return { 
-        "status": "success", 
-        "predictions": [dict(r) for r in rows] 
-    }
+    raise HTTPException(status_code=404, detail="No forecast or metric data found. Upload a CSV file first.")
 
 @app.get("/api/metrics")
 def get_metrics():
-    # returns model validation metrics from session or DB
-    if "processed_results" not in session_data:
-        raise HTTPException(status_code=404, detail="No model metrics found. Upload a CSV file first.")
+    # returns model validation metrics from session or re-calculated from DB
+    processed = ensure_ml_processed()
+    if processed and "metrics" in processed:
+        return {
+            "status": "success",
+            "metrics": processed["metrics"]
+        }
     
-    return{
+    raise HTTPException(status_code=404, detail="No model metrics found. Upload a CSV file first.")
+
+# --- Sys Admin Data Quality Control Endpoints ---
+
+@app.get("/api/data-entries")
+def get_data_entries():
+    # Returns all weekly metric records stored in the database for Quality Control review
+    conn = sqlite3.connect(SQLITE_DB)
+    conn.row_factory = sqlite3.Row
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM weekly_metrics ORDER BY week_start ASC")
+    rows = cursor.fetchall()
+    conn.close()
+    return {
         "status": "success",
-        "metrics": session_data["processed_results"]["metrics"]
+        "entries": [dict(r) for r in rows]
+    }
+
+@app.delete("/api/data-entries/{week_start}")
+def delete_data_entry(week_start: str):
+    # Deletes an erroneous data entry from the DB and forces the ML model to re-train on remaining data
+    if MYSQL_AVAILABLE:
+        try:
+            conn = connect_mysql()
+            cursor = conn.cursor()
+            cursor.execute("DELETE FROM weekly_metrics WHERE week_start = %s", (week_start,))
+            conn.commit()
+            conn.close()
+        except Exception:
+            pass
+
+    conn = sqlite3.connect(SQLITE_DB)
+    cursor = conn.cursor()
+    cursor.execute("DELETE FROM weekly_metrics WHERE week_start = ?", (week_start,))
+    conn.commit()
+    conn.close()
+
+    # Clear cached predictions in RAM so next request forces fresh re-training on remaining DB rows
+    session_data.pop("processed_results", None)
+    ensure_ml_processed()
+
+    return {
+        "status": "success",
+        "message": f"Successfully deleted entry for week {week_start} and recalculated forecast."
     }
 
 # ---Sys Admin User Account Creation
@@ -550,73 +649,3 @@ def create_user(user_data: CreateUserRequest):
         "status": "success",
         "message": f"Account created successfully for {user_data.full_name} ({user_data.role})."
     }
-
-
-@app.get("/api/data-entries") 
-def get_all_data_entries():
-    # Returns all stored weekly records for Admin review and quality control. 
-    entries = []
-    
-    # try MySQL first if active 
-    if MYSQL_AVAILABLE:
-        try: 
-            conn = connect_mysql() 
-            cursor = conn.cursor(dictionary=True) 
-            cursor.execute(""" 
-                SELECT week_start, total_requests, unique_students, food_pounds, created_at FROM weekly_metrics ORDER BY week_start DESC 
-                """) 
-            entries = cursor.fetchall() 
-            conn.close() 
-            return {
-                "status": "success", 
-                "entries": entries
-                } 
-        except Exception: 
-            pass 
-    
-    # SQLite Fallback 
-    conn = sqlite3.connect(SQLITE_DB) 
-    conn.row_factory = sqlite3.Row 
-    cursor = conn.cursor() 
-    cursor.execute(""" 
-        SELECT week_start, total_requests, unique_students, food_pounds, created_at FROM weekly_metrics ORDER BY week_start DESC """) 
-    rows = cursor.fetchall() 
-    conn.close() 
-    return {
-        "status": "success", 
-        "entries": [dict(r) for r in rows]
-    } 
-    
-@app.delete("/api/data-entries/{week_start}") 
-def delete_data_entry(week_start: str): 
-    #Deletes a specific weekly data record by week_start date from both DBs
-    deleted = False
-
-    #Delete from MySQL if active 
-    if MYSQL_AVAILABLE: 
-        try: 
-            conn = connect_mysql() 
-            cursor = conn.cursor() 
-            cursor.execute("DELETE FROM weekly_metrics WHERE week_start = %s", (week_start,)) 
-            conn.commit() 
-            conn.close() 
-            deleted = True
-        except Exception: 
-            pass # Fall to SQLite
-
-    # Delete from SQLite 
-    if not deleted:
-        conn = sqlite3.connect(SQLITE_DB) 
-        cursor = conn.cursor() 
-        cursor.execute("DELETE FROM weekly_metrics WHERE week_start = ?", (week_start,)) 
-        conn.commit() 
-        conn.close() 
-    
-    # Clear RAM session cache so next forecast/metric query pulls fresh DB state 
-    session_data.clear() 
-    return {
-        "status": "success", 
-        "message": f"Deleted entry for week starting {week_start}"
-    }
-
-    
